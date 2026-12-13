@@ -2,7 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0f1c">
 <title>HandBall Mano a Mano</title>
 <meta name="claude:search" content="Juego de handball mano a mano en dos modos, de arquero o de lanzador. De arquero: te posicionás para cerrar el ángulo de tiro y pronosticás a qué zona del arco va el lanzamiento leyendo el brazo, el cuerpo y la mirada del rival. Vista 3D de cancha con arco, mini-mapa de ángulos. De lanzador: apuntás, amagás y lanzás contra un arquero que lee tus señales y aprende dónde tirás. Defensores opcionales que bloquean tiros de 9 metros. Cinco niveles de dificultad creciente; juego de reflejos y anticipación tipo penales.">
 
@@ -114,7 +118,7 @@
       </section>
     </div>
     <div class="row"><button id="btnTouch" class="toggle"></button><button id="btnDef" class="toggle"></button></div>
-    <p class="menu-credit credit">Un juego de <b>Zamu Dev</b></p>
+    <p class="menu-credit credit">Un juego de <b>ZamuProg</b></p>
   </div>
 </div>
 
@@ -166,7 +170,7 @@
     <g class="ballg"><circle cx="262" cy="270" r="15" fill="#f4f1e8" stroke="#222" stroke-opacity=".4"/><path d="M252 263Q262 256 272 263" stroke="#d6333a" stroke-width="3" fill="none"/><path d="M252 277Q262 284 272 277" stroke="#1d4fa0" stroke-width="3" fill="none"/></g>
   </svg>
   <div class="top"><h1>HANDBALL <span>MANO A MANO</span></h1><p class="tagline">Atajá o lanzá: ¿quién gana el duelo?</p></div>
-  <div class="bot"><button id="btnCover">▶ Jugar</button><p class="hint">Después elegís tu rol: arquero o lanzador</p><p class="credit">Desarrollado por <b>Zamu Dev</b></p></div>
+  <div class="bot"><button id="btnCover">▶ Jugar</button><p class="hint">Después elegís tu rol: arquero o lanzador</p><p class="credit">Desarrollado por <b>ZamuProg</b></p></div>
 </div>
 
 <div id="pad">
@@ -1077,9 +1081,9 @@ function drawHUD(){
     if (prog > 0.55) lines.push(`Brazo ${['ALTO','al COSTADO','BAJO'][s.armRow]} → ${ROWNAME[s.armRow]}`);
     if (prog > 0.65) lines.push(`Mirada → ${COLNAME[s.gazeCol]}`); }
     if (lines.length){ let lw = Math.min(mode==='shooter' ? 290 : 250, W-20), lh = 28+lines.length*20, mapW = (small?15:19)*12+20;
-      const fits = !narrow && cx+cw+10+lw+10+mapW+12 <= W && !touchMode;
+      const fits = !narrow && cx+cw+10+lw+10+mapW+12 <= W && !padOn;
       let lx = fits ? cx+cw+10 : narrow ? (W-lw)/2 : cx, ly = fits ? H-lh-12 : narrow ? below+34 : cy-lh-8;
-      if (mode==='shooter' && narrow){ lw = Math.min(200, W - (touchMode ? 178 : 20)); lx = cx; ly = cy-lh-8; }
+      if (mode==='shooter' && narrow){ lw = Math.min(200, W - (padOn ? 178 : 20)); lx = cx; ly = cy-lh-8; }
       roundRect(lx, ly, lw, lh, 10, 'rgba(10,14,30,.86)', '#2b3658');
       text(mode==='shooter' ? 'LO QUE VE EL ARQUERO' : 'LECTURA', lx+12, ly+16, 10, '#8cdcff', 'left', '800'); lines.forEach((l,i)=>text(l, lx+12, ly+36+i*20, mode==='shooter' && narrow ? 12 : 13, '#eef2ff')); }
   }
@@ -1197,7 +1201,7 @@ function endLevel(){
   document.getElementById('mid').classList.remove('hidden'); state = 'mid';
 }
 function restart(){ levelIdx = 0; score = 0; streak = 0; best = 0; totalShots = 0; totalSaves = 0; hist = Array(9).fill(0); startLevel(); }
-function play(m){ ac(); mode = m; document.getElementById('menu').classList.add('hidden'); restart(); }
+function play(m){ ac(); if (touchMode) goFull(); mode = m; document.getElementById('menu').classList.add('hidden'); restart(); }
 // menú en dos pasos: primero el rol, después sus instrucciones
 const modesEl = document.querySelector('.modes'), menuSub = document.getElementById('menuSub');
 function pickRole(r){ modesEl.classList.toggle('chosen', !!r);
@@ -1217,8 +1221,10 @@ try { const v = localStorage.getItem('arquero-touch'); if (v !== null) touchMode
 const btnTouch = document.getElementById('btnTouch'), pad = document.getElementById('pad'), pad2 = document.getElementById('pad2');
 document.getElementById('btnFeint').addEventListener('pointerdown', e => { e.preventDefault(); ac(); feint(); });
 document.getElementById('btnShoot').addEventListener('pointerdown', e => { e.preventDefault(); ac(); shoot(); });
-function refreshTouch(){ btnTouch.textContent = touchMode ? 'Controles táctiles: SÍ' : 'Controles táctiles: NO'; }
-btnTouch.onclick = () => { touchMode = !touchMode; refreshTouch(); try { localStorage.setItem('arquero-touch', touchMode?'1':'0'); } catch(e){} };
+let padOn = true;
+try { const v = localStorage.getItem('hb-pad'); if (v !== null) padOn = v === '1'; } catch(e){}
+function refreshTouch(){ btnTouch.textContent = padOn ? 'Botones en pantalla: SÍ' : 'Botones en pantalla: NO'; }
+btnTouch.onclick = () => { padOn = !padOn; refreshTouch(); try { localStorage.setItem('hb-pad', padOn?'1':'0'); } catch(e){} };
 refreshTouch();
 const btnDef = document.getElementById('btnDef');
 try { const v = localStorage.getItem('arquero-def'); if (v !== null) defOn = v === '1'; } catch(e){}
@@ -1236,7 +1242,7 @@ for (const b of pad.querySelectorAll('button[data-k]')){
 function placePad(){
   if (mode==='shooter'){
     pad.classList.remove('on');
-    const show2 = touchMode && (state==='intro' || state==='windup') && !shooter.fired;
+    const show2 = padOn && (state==='intro' || state==='windup') && !shooter.fired;
     pad2.classList.toggle('on', show2);
     document.getElementById('btnFeint').classList.toggle('off', !!shooter.feint);
     if (show2 && mapRect){ const pw = 158, ph = 60;
@@ -1247,7 +1253,7 @@ function placePad(){
   pad2.classList.remove('on');
   const canMove = (state==='intro' || state==='windup') && gk && !gk.commit && !gk.jump;
   const canJump = gk && !gk.jump && (state==='intro' || state==='windup' || (state==='flight' && ball && !ball.checked));
-  const show = touchMode && (canMove || canJump);
+  const show = padOn && (canMove || canJump);
   pad.classList.toggle('on', show);
   for (const b of pad.querySelectorAll('button[data-k]')) b.classList.toggle('off', !canMove);
   document.getElementById('btnJump').classList.toggle('off', !canJump);
@@ -1291,7 +1297,9 @@ addEventListener('pointerup', e => { mapDrag = false;
   if (mode==='shooter' && aiming){ aiming = false; if (e.target === cv) aimAt(e.clientX, e.clientY); shoot(); } });
 
 const cover = document.getElementById('cover');
-function closeCover(){ ac(); cover.classList.add('out'); setTimeout(() => cover.style.display = 'none', 520); }
+function goFull(){ try { const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen; if (rq && !(document.fullscreenElement || document.webkitFullscreenElement)){ const p = rq.call(el, {navigationUI:'hide'}); if (p && p.catch) p.catch(()=>{}); } } catch(e){} }
+['fullscreenchange','webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { setTimeout(resize, 150); setTimeout(resize, 500); }));
+function closeCover(){ ac(); if (touchMode) goFull(); cover.classList.add('out'); setTimeout(() => cover.style.display = 'none', 520); }
 document.getElementById('btnCover').onclick = closeCover;
 addEventListener('keydown', e => { if (cover.style.display !== 'none' && !cover.classList.contains('out') && (e.code === 'Enter' || e.code === 'Space')){ e.preventDefault(); e.stopImmediatePropagation(); closeCover(); } }, true);
 resize();
