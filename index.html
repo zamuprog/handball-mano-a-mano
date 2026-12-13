@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HandBall Mano a Mano · Zamu Dev</title>
+<meta name="description" content="Juego de handball mano a mano: jugá de arquero o de lanzador. Gratis, en el navegador, sin instalar nada.">
+<meta property="og:title" content="HandBall Mano a Mano">
+<meta property="og:description" content="Atajá o lanzá: ¿quién gana el duelo? Jugalo gratis desde el celular o la compu.">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#eef2ff;background:linear-gradient(#070a14,#1f3a78 60%,#1f5aa6);min-height:100vh}
+  header{text-align:center;padding:9vh 18px 4vh}
+  h1{margin:0;font-size:clamp(34px,7vw,72px);letter-spacing:.5px;text-shadow:0 4px 18px rgba(0,0,0,.5)}
+  h1 span{color:#ffd400}
+  .tag{display:inline-block;margin:14px 0 26px;padding:8px 20px;border-radius:999px;background:rgba(8,14,40,.92);border:1px solid #2b3658;font-weight:700;font-size:clamp(14px,2.4vw,20px)}
+  .play{display:inline-block;background:#ffd400;color:#111;text-decoration:none;font-weight:800;font-size:clamp(20px,3vw,28px);padding:16px 48px;border-radius:999px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+  .play:hover{filter:brightness(1.08)}
+  .sub{margin-top:12px;color:#c5d2f5;font-size:14px}
+  main{max-width:960px;margin:0 auto;padding:0 18px 40px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{background:#141b31;border:1px solid #2b3658;border-radius:16px;padding:22px 24px}
+  .card h2{margin:0 0 8px;font-size:22px}
+  .gk h2{color:#6aa3ff}.sh h2{color:#ff6b74}
+  .card ul{margin:0;padding-left:20px;line-height:1.6;color:#d5ddf5}
+  kbd{background:#24304f;border:1px solid #3a4a75;border-radius:5px;padding:1px 6px;font-size:13px}
+  .full{grid-column:1/-1}
+  footer{text-align:center;padding:10px 18px 36px;color:#9fb0d9;font-size:14px}
+  footer b{color:#ffd400}
+  @media(max-width:700px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>HANDBALL <span>MANO A MANO</span></h1>
+  <div class="tag">Atajá o lanzá: ¿quién gana el duelo?</div><br>
+  <a class="play" href="game.html">▶ Jugar ahora</a>
+  <div class="sub">Gratis · se juega en el navegador · funciona en celular y compu</div>
+</header>
+<main>
+  <section class="card gk"><h2>Si jugás de arquero</h2><ul>
+    <li>Posicionate para cerrar el ángulo.</li>
+    <li>Leé el brazo, el cuerpo y la mirada del rival.</li>
+    <li>Pronosticá la zona del arco y saltá en estrella con <kbd>Espacio</kbd>.</li></ul></section>
+  <section class="card sh"><h2>Si jugás de lanzador</h2><ul>
+    <li>Apuntá en el arco y lanzá con clic o soltando el dedo.</li>
+    <li>Amagá con <kbd>F</kbd> para engañar al arquero.</li>
+    <li>Variá tus tiros: el arquero aprende dónde tirás.</li></ul></section>
+  <section class="card full"><h2>5 niveles de dificultad</h2><p style="margin:0;color:#d5ddf5;line-height:1.6">De la Liga Regional a la Final del Mundial. Opcionalmente, defensores que bloquean los tiros de 9 metros.</p></section>
+</main>
+<footer>Un juego de <b>Zamu Dev</b></footer>
+</body>
+</html>
