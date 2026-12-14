@@ -74,10 +74,15 @@
   @keyframes sway{0%,100%{transform:translateX(-14px)}50%{transform:translateX(14px)}}
   #cover .ballg{animation:bob 1.4s ease-in-out infinite}
   #cover .keeper{animation:sway 2.2s ease-in-out infinite}
+.back{display:none;position:fixed;top:max(8px,env(safe-area-inset-top));left:10px;z-index:60;padding:5px 12px;border-radius:999px;background:rgba(8,14,40,.72);border:1px solid #2b3658;color:#cfd8ea;font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none;opacity:.85}.back:hover,.back:focus-visible{opacity:1;color:#fff}
+  #btnPause{display:none;position:fixed;right:10px;top:calc(50% - 20px);z-index:6;width:40px;height:40px;padding:0;border-radius:50%;place-items:center;font-size:17px;line-height:1;background:rgba(8,14,40,.7);color:#dbe6ff;border:1px solid #2b3658;opacity:.8}
+  #btnPause:hover,#btnPause:focus-visible{opacity:1;filter:none}
+  #pauseOv{z-index:40}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<a class="back" id="backLink" href="index.html">← Juegos</a>
 
 <div id="menu" class="ov">
   <div class="card wide">
@@ -171,6 +176,16 @@
   </svg>
   <div class="top"><h1>HANDBALL <span>MANO A MANO</span></h1><p class="tagline">Atajá o lanzá: ¿quién gana el duelo?</p></div>
   <div class="bot"><button id="btnCover">▶ Jugar</button><p class="hint">Después elegís tu rol: arquero o lanzador</p><p class="credit">Desarrollado por <b>ZamuProg</b></p></div>
+</div>
+
+<button id="btnPause" type="button" aria-label="Pausa" title="Pausa (P)">⏸</button>
+
+<div id="pauseOv" class="ov hidden">
+  <div class="card" style="max-width:420px;text-align:center">
+    <h2>⏸ Pausa</h2>
+    <p class="sub">La partida está detenida. Atajo: tecla <kbd>P</kbd>.</p>
+    <div class="row" style="justify-content:center"><button id="btnResume" type="button">▶ Continuar</button><button id="btnPauseMenu" class="toggle" type="button">Menú principal</button></div>
+  </div>
 </div>
 
 <div id="pad">
@@ -689,8 +704,9 @@ function finishShot(saved, how, miss=null){
 // ---------- Bucle ----------
 let last = performance.now();
 function frame(now){
-  const dt = Math.min(0.05, (now-last)/1000); last = now; clock += dt;
-  try { update(dt); draw(); } catch(err){ if (!window.__errShown){ window.__errShown = 1; console.error(err); } }
+  const dt = Math.min(0.05, (now-last)/1000); last = now; if (!paused) clock += dt;
+  if (W !== innerWidth || H !== innerHeight) resize();
+  try { if (!paused) update(dt); draw(); syncPauseBtn(); } catch(err){ if (!window.__errShown){ window.__errShown = 1; console.error(err); } }
   requestAnimationFrame(frame);
 }
 function update(dt){
@@ -1201,7 +1217,7 @@ function endLevel(){
   document.getElementById('mid').classList.remove('hidden'); state = 'mid';
 }
 function restart(){ levelIdx = 0; score = 0; streak = 0; best = 0; totalShots = 0; totalSaves = 0; hist = Array(9).fill(0); startLevel(); }
-function play(m){ ac(); if (touchMode) goFull(); mode = m; document.getElementById('menu').classList.add('hidden'); restart(); }
+function play(m){ ac(); hideBack(); if (touchMode) goFull(); mode = m; document.getElementById('menu').classList.add('hidden'); restart(); }
 // menú en dos pasos: primero el rol, después sus instrucciones
 const modesEl = document.querySelector('.modes'), menuSub = document.getElementById('menuSub');
 function pickRole(r){ modesEl.classList.toggle('chosen', !!r);
@@ -1211,7 +1227,7 @@ modesEl.querySelectorAll('.pick').forEach(b => b.onclick = () => pickRole(b.data
 modesEl.querySelectorAll('.back').forEach(b => b.onclick = () => pickRole(null));
 document.getElementById('btnPlayGK').onclick = () => play('gk');
 document.getElementById('btnPlaySH').onclick = () => play('shooter');
-document.getElementById('btnMenu').onclick = () => { pickRole(null); document.getElementById('mid').classList.add('hidden'); document.getElementById('menu').classList.remove('hidden');
+document.getElementById('btnMenu').onclick = () => { pickRole(null); showBack(); document.getElementById('mid').classList.add('hidden'); document.getElementById('menu').classList.remove('hidden');
   state = 'menu'; shooter = null; defenders = []; pad.classList.remove('on'); pad2.classList.remove('on'); };
 
 // ---------- Controles táctiles ----------
@@ -1267,7 +1283,10 @@ function placePad(){
 cv.addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------- Entrada ----------
-addEventListener('keydown', e => { keys[e.code] = true;
+addEventListener('keydown', e => {
+  if (e.code === 'KeyP' || (e.code === 'Escape' && paused)){ if (!e.repeat) togglePause(); e.preventDefault(); return; }
+  if (paused){ if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); return; }
+  keys[e.code] = true;
   const k = e.code.startsWith('Numpad') ? e.code.slice(6) : e.code.startsWith('Digit') ? e.code.slice(5) : null;
   if (mode==='shooter'){
     if (k && KEYZONE[k] !== undefined && shooter && !shooter.fired){ const z = KEYZONE[k]; aim = [[-1.15,0,1.15][z%3], [1.72,1.0,0.3][Math.floor(z/3)]]; }
@@ -1296,7 +1315,26 @@ cv.addEventListener('pointermove', e => {
 addEventListener('pointerup', e => { mapDrag = false;
   if (mode==='shooter' && aiming){ aiming = false; if (e.target === cv) aimAt(e.clientX, e.clientY); shoot(); } });
 
+let paused = false;
+const pauseBtn = document.getElementById('btnPause'), pauseOv = document.getElementById('pauseOv');
+function canPause(){ return !!shooter && state !== 'menu' && state !== 'mid' && cover.style.display === 'none'; }
+function setPause(v){
+  if (v === paused) return; if (v && !canPause()) return;
+  paused = v; pauseOv.classList.toggle('hidden', !v);
+  if (v){ keys = {}; aiming = false; mapDrag = false; try { if (AC && AC.state === 'running') AC.suspend(); } catch(e){} }
+  else { try { if (AC) AC.resume(); } catch(e){} last = performance.now(); }
+}
+function togglePause(){ setPause(!paused); }
+function syncPauseBtn(){ pauseBtn.style.display = (!paused && canPause()) ? 'grid' : 'none'; }
+pauseBtn.addEventListener('click', () => { ac(); setPause(true); });
+document.getElementById('btnResume').addEventListener('click', () => setPause(false));
+document.getElementById('btnPauseMenu').addEventListener('click', () => { setPause(false); document.getElementById('btnMenu').onclick(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
 const cover = document.getElementById('cover');
+const backLink = document.getElementById('backLink'), inSite = /(game|super8)\.html$/.test(location.pathname);
+function showBack(){ if (inSite) backLink.style.display = 'block'; }
+function hideBack(){ backLink.style.display = 'none'; }
+showBack();
 function goFull(){ try { const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen; if (rq && !(document.fullscreenElement || document.webkitFullscreenElement)){ const p = rq.call(el, {navigationUI:'hide'}); if (p && p.catch) p.catch(()=>{}); } } catch(e){} }
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { setTimeout(resize, 150); setTimeout(resize, 500); }));
 function closeCover(){ ac(); if (touchMode) goFull(); cover.classList.add('out'); setTimeout(() => cover.style.display = 'none', 520); }
